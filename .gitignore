@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+.venv/
+venv/
+output/
+webui/state.json
+webui/kernel.db
+kernel.db
+*.sqlite
+*.db
+.env

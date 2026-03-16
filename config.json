@@ -1,0 +1,83 @@
+{
+    "_documentation": {
+        "precedence_hierarchy": {
+          "description": "Configuration override precedence (lowest to highest)",
+          "order": [
+            "1. Base Config (this file)",
+            "2. Model Preferences (preferred_model_configs_v2.py)",
+            "3. Per-Prompt Overrides (go_prompts.py template fields)",
+            "4. CLI Arguments (--aspect, --size, --neg-prompt, --models, etc.)"
+          ],
+          "affected_settings": [
+            "aspect",
+            "size",
+            "negative_prompt",
+            "model_selection",
+            "batch_size",
+            "seed",
+            "hires_fix",
+            "first_stage_size",
+            "second_stage_strength"
+          ],
+          "notes": [
+            "CLI arguments always win",
+            "Per-prompt overrides beat model preferences",
+            "Model preferences beat base config",
+            "System tracks CLI overrides to prevent lower-tier override conflicts"
+          ]
+        }
+      },
+    
+  "generation": {
+    "steps": 28,
+    "guidance_scale": 5.0,
+    "shift": 1.0,
+    "strength": 1.0,
+    "batch_size": 1,
+    "sampler": "DPM++ 2M Karras",
+    "clip_skip": 1,
+    "width": 768,
+    "height": 768,
+    "aspect": "square",
+    "size": "md",
+    "hires_fix": false,
+    "first_stage_size": null,
+    "second_stage_strength": 0.7,
+    "negative_prompt": "",
+    "seed": null,
+    "face_restoration": null
+
+  },
+  "api": {
+    "base_url": "http://127.0.0.1:3000/sdapi/v1",
+    "timeout": 300,
+    "retry_attempts": 2
+  },
+  "paths": {
+      "output_dir": "output",
+      "error_dir": "output/err",
+      "rejects_dir": "output/rejects",
+      "prompt_file": "rsrc/go_prompts.py",
+      "models_file": "rsrc/preferred_model_configs_v2.py",
+      "prompt_export_file": "output/dreadnaught_prompt_file.txt"
+  },
+  "runtime": {
+    "scp_coherent": true,
+    "ff_coherent": true,
+    "king_coherent": true,
+    "scp_key": null,
+    "sweep_models": true,
+    "nsfw_mode": "both",
+    "zero_negative_prompt": false,
+    "eg_override": false,
+    "low_info_gate": true,
+    "shuffle_band": false,
+    "madwoman_mode": false,
+    "generation_delay": 0.5,
+    "batch_delay": 0.0,
+    "model_switch_delay": 0.0,
+    "api_timeout": 300.00,
+    "cooldown_on_error": 2.0,
+    "max_concurrent_requests": 1
+  }
+}

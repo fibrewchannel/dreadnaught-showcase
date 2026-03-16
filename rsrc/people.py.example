@@ -1,0 +1,5 @@
+# Optional people arrays for local customization
+# Copy to people.py if you want to extend the variable lists privately.
+
+people = ["example person"]
+got_people = ["example archetype"]

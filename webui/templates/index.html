@@ -1,0 +1,1998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dreadnaught - Prompt Manager</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #16213e;
+            border-bottom: 2px solid #0f3460;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #e94560;
+            font-size: 1.5rem;
+        }
+
+        .stats {
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .stats span {
+            margin-left: 15px;
+            padding: 4px 10px;
+            background: #0f3460;
+            border-radius: 4px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 8px;
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .control-group h3 {
+            margin-bottom: 10px;
+            color: #e94560;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .control-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        select, button, input[type="text"], textarea {
+            padding: 8px 12px;
+            border-radius: 4px;
+            border: 1px solid #0f3460;
+            background: #1a1a2e;
+            color: #eee;
+            font-size: 0.9rem;
+        }
+
+        select:focus, input:focus, textarea:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        select {
+            min-width: 180px;
+        }
+
+        button {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #0f3460;
+        }
+
+        button.primary {
+            background: #e94560;
+            border-color: #e94560;
+        }
+
+        button.primary:hover {
+            background: #c73e54;
+        }
+
+        button.success {
+            background: #28a745;
+            border-color: #28a745;
+        }
+
+        button.success:hover {
+            background: #218838;
+        }
+
+        button.danger {
+            background: #dc3545;
+            border-color: #dc3545;
+        }
+
+        button.danger:hover {
+            background: #c82333;
+        }
+
+        button.small {
+            padding: 4px 8px;
+            font-size: 0.8rem;
+        }
+
+        .prompt-selector {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .editor {
+            background: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .editor h2 {
+            margin-bottom: 15px;
+            color: #e94560;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .editor h2 .prompt-key {
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #888;
+        }
+
+        .field-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .field-row {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .field-row.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .field-row label {
+            font-size: 0.85rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .field-row input[type="text"],
+        .field-row textarea {
+            width: 100%;
+        }
+
+        .field-row textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .field-row textarea[rows="4"] {
+            min-height: 75px;
+            height: 75px;
+        }
+
+        .field-row.modified input,
+        .field-row.modified textarea {
+            border-color: #ffc107;
+        }
+
+        .active-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #444;
+            transition: 0.3s;
+            border-radius: 26px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 20px;
+            width: 20px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #28a745;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #0f3460;
+        }
+
+        .dropdown-list {
+            background: #16213e;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .dropdown-list h3 {
+            margin-bottom: 10px;
+            color: #e94560;
+        }
+
+        .list-items {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 10px;
+            border-bottom: 1px solid #0f3460;
+        }
+
+        .list-item:hover {
+            background: #1a1a2e;
+        }
+
+        .list-item .name {
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+
+        .list-item .badge {
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 3px;
+            margin-left: 8px;
+        }
+
+        .badge.active {
+            background: #28a745;
+            color: white;
+        }
+
+        .badge.inactive {
+            background: #6c757d;
+            color: white;
+        }
+
+        .badge.nl {
+            background: #17a2b8;
+            color: white;
+        }
+
+        .notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            padding: 12px 20px;
+            background: #28a745;
+            color: white;
+            border-radius: 4px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .notification.error {
+            background: #dc3545;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .generate-btn {
+            background: #28a745;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 15px;
+        }
+
+        .generate-btn:hover {
+            background: #218838;
+        }
+
+        .generate-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .generate-btn.running {
+            background: #ffc107;
+            color: #000;
+        }
+
+        .info {
+            background: #17a2b8;
+            border-color: #17a2b8;
+        }
+
+        .info:hover {
+            background: #138496;
+        }
+
+        /* Generation Summary */
+        .generation-summary {
+            font-size: 0.8rem;
+            color: #888;
+            padding: 8px 15px;
+            background: #0f3460;
+            border-top: 1px solid #1a1a2e;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .generation-summary .label {
+            color: #e94560;
+            font-weight: bold;
+        }
+
+        .generation-summary .models-list,
+        .generation-summary .prompts-list {
+            color: #8af;
+            font-family: monospace;
+        }
+
+        .generation-summary .calc {
+            color: #28a745;
+            font-weight: bold;
+        }
+
+        /* Modal styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal.hidden {
+            display: none;
+        }
+
+        .modal-content {
+            background: #16213e;
+            border-radius: 8px;
+            max-width: 900px;
+            max-height: 80vh;
+            width: 90%;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #0f3460;
+            border-bottom: 1px solid #e94560;
+        }
+
+        .modal-header h2 {
+            color: #e94560;
+            margin: 0;
+            font-size: 1.2rem;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: #888;
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+        }
+
+        .modal-close:hover {
+            color: #e94560;
+        }
+
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .modal-hint {
+            color: #888;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+        }
+
+        .placeholder-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .placeholder-category {
+            background: #1a1a2e;
+            padding: 12px;
+            border-radius: 6px;
+        }
+
+        .placeholder-category h4 {
+            color: #e94560;
+            margin: 0 0 10px 0;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .placeholder {
+            display: inline-block;
+            background: #0f3460;
+            padding: 4px 8px;
+            margin: 3px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.8rem;
+            color: #28a745;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .placeholder:hover {
+            background: #e94560;
+            color: white;
+        }
+
+        .placeholder.copied {
+            background: #28a745;
+            color: white;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #16213e;
+            border: none;
+            color: #888;
+            cursor: pointer;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .tab.active {
+            background: #0f3460;
+            color: #e94560;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Dreadnaught Prompt Manager</h1>
+        <div class="stats">
+            <span id="prompt-stats">Prompts: -/-</span>
+            <span id="model-stats">Models: -/-</span>
+            <button id="generate-seeds-btn" class="generate-btn">Generate Seeds</button>
+            <button id="generate-prompt-file-btn" class="generate-btn info">Write Prompt File</button>
+            <button id="generate-prompt-file-all-btn" class="generate-btn info">Write Prompt File (All Prompts)</button>
+            <button id="generate-prompt-file-all-single-model-btn" class="generate-btn info">Write Prompt File (All Prompts, 1 Model Each)</button>
+        </div>
+        <div id="generation-summary" class="generation-summary">
+            <span class="summary-text">Loading...</span>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" data-tab="prompts">Prompts</button>
+            <button class="tab" data-tab="models">Models</button>
+        </div>
+
+        <!-- Prompts Tab -->
+        <div id="prompts-tab" class="tab-content active">
+            <!-- Prompt Selection Controls -->
+            <div class="controls">
+                <div class="control-group">
+                    <h3>Select Prompt</h3>
+                    <div class="prompt-selector">
+                        <select id="category-select">
+                            <option value="">-- Category --</option>
+                        </select>
+                        <select id="prompt-select" disabled>
+                            <option value="">-- Prompt --</option>
+                        </select>
+                        <button id="btn-duplicate" class="small" title="Duplicate this prompt" disabled>Duplicate</button>
+                        <button id="btn-delete" class="small danger" title="Delete this prompt" disabled>Delete</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>Bulk Actions</h3>
+                    <div class="control-row">
+                        <button id="all-prompts-on" class="success">All Prompts ON</button>
+                        <button id="all-prompts-off" class="danger">All Prompts OFF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Active Prompts Dropdown -->
+            <div class="dropdown-list">
+                <h3>Active Prompts <span id="active-prompt-count">(0)</span></h3>
+                <div class="control-row" style="margin-bottom: 10px;">
+                    <select id="active-prompt-select" style="flex: 1;">
+                        <option value="">-- Select active prompt to edit --</option>
+                    </select>
+                </div>
+                <div id="active-prompts-list" class="list-items hidden"></div>
+            </div>
+
+            <!-- Prompt Editor -->
+            <div id="prompt-editor" class="editor hidden">
+                <h2>
+                    Edit Prompt:
+                    <input type="text" id="editor-prompt-key" class="prompt-key-input" style="font-family: monospace; font-size: 0.9rem; color: #8af; background: #1a1a2e; border: 1px solid #0f3460; border-radius: 4px; padding: 4px 8px; width: 300px;">
+                    <button id="btn-rename" class="small" style="margin-left: 5px;">Rename</button>
+                </h2>
+
+                <div class="active-toggle">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="prompt-active-toggle">
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span>Active</span>
+                </div>
+
+                <div class="field-grid">
+                    <div class="field-row full-width">
+                        <label>
+                            Subject
+                            <button class="small" onclick="saveField('subject')">Save</button>
+                        </label>
+                        <textarea id="field-subject" data-field="subject"></textarea>
+                    </div>
+
+                    <div class="field-row full-width">
+                        <label>
+                            Action
+                            <button class="small" onclick="saveField('action')">Save</button>
+                        </label>
+                        <textarea id="field-action" data-field="action"></textarea>
+                    </div>
+
+                    <div class="field-row full-width">
+                        <label>
+                            Environment
+                            <button class="small" onclick="saveField('environment')">Save</button>
+                        </label>
+                        <textarea id="field-environment" data-field="environment"></textarea>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Camera
+                            <span>
+                                <button class="small" onclick="setRandomPlaceholder('camera')" title="Use {camera} placeholder">{}</button>
+                                <button class="small" onclick="saveField('camera')">Save</button>
+                            </span>
+                        </label>
+                        <textarea id="field-camera" data-field="camera" rows="4"></textarea>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Medium
+                            <span>
+                                <button class="small" onclick="setRandomPlaceholder('medium')" title="Use {medium} placeholder">{}</button>
+                                <button class="small" onclick="saveField('medium')">Save</button>
+                            </span>
+                        </label>
+                        <textarea id="field-medium" data-field="medium" rows="4"></textarea>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Graphic Style
+                            <button class="small" onclick="insertGraphicStyle()">Insert → Medium</button>
+                        </label>
+                        <select id="graphic-style-select" style="width: 100%;">
+                            <option value="">-- load styles --</option>
+                        </select>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Lighting
+                            <span>
+                                <button class="small" onclick="setRandomPlaceholder('lighting')" title="Use {lighting} placeholder">{}</button>
+                                <button class="small" onclick="saveField('lighting')">Save</button>
+                            </span>
+                        </label>
+                        <textarea id="field-lighting" data-field="lighting" rows="4"></textarea>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Mood
+                            <span>
+                                <button class="small" onclick="setRandomPlaceholder('mood')" title="Use {mood} placeholder">{}</button>
+                                <button class="small" onclick="saveField('mood')">Save</button>
+                            </span>
+                        </label>
+                        <textarea id="field-mood" data-field="mood" rows="4"></textarea>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Color
+                            <span>
+                                <button class="small" onclick="setRandomPlaceholder('color')" title="Use {color} placeholder">{}</button>
+                                <button class="small" onclick="saveField('color')">Save</button>
+                            </span>
+                        </label>
+                        <textarea id="field-color" data-field="color" rows="4"></textarea>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Quality
+                            <span>
+                                <button class="small" onclick="setRandomPlaceholder('quality')" title="Use {quality} placeholder">{}</button>
+                                <button class="small" onclick="saveField('quality')">Save</button>
+                            </span>
+                        </label>
+                        <textarea id="field-quality" data-field="quality" rows="4"></textarea>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Aspect
+                            <button class="small" onclick="saveField('aspect')">Save</button>
+                        </label>
+                        <select id="field-aspect" data-field="aspect">
+                            <option value="">-- none --</option>
+                            <option value="square">square (1:1)</option>
+                            <option value="portrait">portrait (3:4)</option>
+                            <option value="wide_portrait">wide_portrait (2:3)</option>
+                            <option value="landscape">landscape (16:9)</option>
+                            <option value="wide_landscape">wide_landscape (21:9)</option>
+                            <option value="book_cover">book_cover (2:3)</option>
+                            <option value="kindle">kindle (1:1.6)</option>
+                        </select>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Size
+                            <button class="small" onclick="saveField('size')">Save</button>
+                        </label>
+                        <select id="field-size" data-field="size">
+                            <option value="">-- none --</option>
+                            <option value="sm">sm (512px)</option>
+                            <option value="md">md (768px)</option>
+                            <option value="lg">lg (1024px)</option>
+                            <option value="xl">xl (1280px)</option>
+                        </select>
+                    </div>
+
+                    <div class="field-row">
+                        <label>
+                            Template
+                            <button class="small" onclick="saveField('template')">Save</button>
+                        </label>
+                        <select id="field-template" data-field="template">
+                            <option value="">-- none --</option>
+                            <option value="default">default</option>
+                            <option value="sdxl">sdxl</option>
+                            <option value="pony">pony</option>
+                            <option value="sd1x">sd1x</option>
+                            <option value="sd2">sd2</option>
+                            <option value="anime">anime</option>
+                        </select>
+                    </div>
+
+                    <div class="field-row full-width">
+                        <label>
+                            Negative Prompt
+                            <button class="small" onclick="saveField('negPrompt')">Save</button>
+                        </label>
+                        <textarea id="field-negPrompt" data-field="negPrompt"></textarea>
+                    </div>
+
+                    <!-- CFG Grid Mode -->
+                    <div class="field-row full-width" style="margin-top: 20px; padding-top: 15px; border-top: 1px solid #444;">
+                        <label style="font-weight: bold; color: #8af; display: flex; align-items: center; gap: 10px;">
+                            <input type="checkbox" id="cfg-grid-enabled" style="width: 18px; height: 18px;">
+                            CFG Grid Mode
+                            <span id="cfg-grid-status" style="font-size: 11px; font-weight: normal; color: #888;">(disabled)</span>
+                        </label>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                            <div>
+                                <label style="font-size: 11px;">Model Override (required)</label>
+                                <select id="field-modelOverride" data-field="modelOverride" style="width: 180px;">
+                                    <option value="">-- select model --</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label style="font-size: 11px;">Min CFG</label>
+                                <input type="number" id="field-testCFGmin" data-field="testCFGmin" step="0.5" min="1" max="20" style="width: 60px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 11px;">Max CFG</label>
+                                <input type="number" id="field-testCFGmax" data-field="testCFGmax" step="0.5" min="1" max="20" style="width: 60px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 11px;">CFG Steps</label>
+                                <input type="number" id="field-testCFGsteps" data-field="testCFGsteps" min="2" max="20" style="width: 60px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 11px;">Seeds</label>
+                                <input type="number" id="field-testCFGseeds" data-field="testCFGseeds" min="1" max="20" value="1" style="width: 60px;">
+                            </div>
+                            <div>
+                                <label style="font-size: 11px;">Lock Seed</label>
+                                <input type="number" id="field-testCFGseed" data-field="testCFGseed" placeholder="random" style="width: 100px;">
+                            </div>
+                            <button class="small info" onclick="applyGridPreset()">Grid 4x5</button>
+                            <button class="small" onclick="clearGridSettings()">Clear</button>
+                        </div>
+                        <div style="font-size: 11px; color: #888; margin-top: 5px;">
+                            Grid mode generates Seeds × CFG variations. 4x5 = 20 seed files (3.5→11.0 CFG range). Model override required.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-bar">
+                    <button id="save-all-btn" class="primary">Save All Changes</button>
+                    <button id="reload-prompt-btn">Reload</button>
+                    <button id="show-placeholders-btn" class="info">Show Placeholders</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Models Tab -->
+        <div id="models-tab" class="tab-content">
+            <div class="controls">
+                <div class="control-group">
+                    <h3>Bulk Actions</h3>
+                    <div class="control-row">
+                        <button id="all-models-on" class="success">All Models ON</button>
+                        <button id="all-models-off" class="danger">All Models OFF</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>Select Model</h3>
+                    <select id="model-select" style="width: 100%;">
+                        <option value="">-- Select to toggle --</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="dropdown-list">
+                <h3>All Models</h3>
+                <div id="models-list" class="list-items"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="notification" class="notification"></div>
+
+    <!-- Placeholder Modal -->
+    <div id="placeholder-modal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Available Placeholders</h2>
+                <button class="modal-close" onclick="closePlaceholderModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p class="modal-hint">Click a placeholder to copy it to clipboard</p>
+                <div class="placeholder-grid">
+                    <div class="placeholder-category">
+                        <h4>People & Characters</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{person}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{female_style}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{ethnicity}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{antagonist}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{characters}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{batman_enemy}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{superhero_yearbook}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{droid}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{droids}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{transformer}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{transformers}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Actions & Poses</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{chick_action}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{cafe_pose}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{duel_action}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{scp_action}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{doolittle_action}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{henry_actions}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{hween_actions}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{marriott_actions}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{moving_pictures_actions}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{okc_actions}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{tds_actions}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Environments & Locations</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{environment}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{landscape}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{rooms}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{party_scene}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{various_scenes}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{scp_environment}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{doolittle_environment}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{book_location}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{metaphysical_plane}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{henry_locations}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{okc_locations}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{tds_locations}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Space & Sci-Fi</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{space_body}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{space_object}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{space_direction}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Style & Mood</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{mood}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{mood_descriptions}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{medium}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{lighting}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{color}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{colors}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{quality}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{monster_style}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{goth_safe_palette}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{editorial_style}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{poster_styles}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{game_styles}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Graphic Styles</h4>
+                        <div id="graphic-style-placeholders"></div>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Camera & Technical</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{camera}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{angle}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{angle_variants}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{portrait_angles}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Clothing & Fashion</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{outfit}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{clothing_styles}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{couture_styles}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{extended_styles_lady}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{womens_top}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{womens_bottoms}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{her_stijl}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{mask_type}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Music & Bands</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{band}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{this_band}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{albums}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{rock_guy_stuff}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{boombox_models}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{iconic_synths_names}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Architecture & Design</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{architectural_style}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{architectural_styles}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{ancient_culture}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{font}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{products_and_spaces}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Structured Prompt Sets</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{scp_subject}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{scp_action}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{scp_environment}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{doolittle_subject}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{doolittle_action}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{doolittle_environment}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{henry_people}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{okc_people}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{tds_people}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{moving_pictures_people}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Imagery & Moods</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{henry_imagery}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{okc_imagery}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{tds_imagery}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{moving_pictures_imagery}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{okc_moods}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{tds_moods}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{moving_pictures_moods}</span>
+                    </div>
+                    <div class="placeholder-category">
+                        <h4>Misc</h4>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{zodiac}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{iconic_movie}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{car_combat}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{accident}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{drugs}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{hipster_factor}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{rehab_ricky}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{rehab_others}</span>
+                        <span class="placeholder" onclick="copyPlaceholder(this)">{rehab_scene}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let currentPromptKey = null;
+        let originalValues = {};
+        let modifiedFields = new Set();
+
+        // Tabs
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.dataset.tab + '-tab').classList.add('active');
+            });
+        });
+
+        // Notification
+        function showNotification(message, isError = false) {
+            const notif = document.getElementById('notification');
+            notif.textContent = message;
+            notif.classList.toggle('error', isError);
+            notif.classList.add('show');
+            setTimeout(() => notif.classList.remove('show'), 3000);
+        }
+
+        // CFG Grid Mode preset functions
+        function applyGridPreset() {
+            document.getElementById('field-testCFGmin').value = '3.5';
+            document.getElementById('field-testCFGmax').value = '11';
+            document.getElementById('field-testCFGsteps').value = '5';
+            document.getElementById('field-testCFGseeds').value = '4';
+            document.getElementById('field-testCFGseed').value = '';
+            showNotification('Grid 4x5 preset applied (20 seeds)');
+        }
+
+        function clearGridSettings() {
+            document.getElementById('field-testCFGmin').value = '';
+            document.getElementById('field-testCFGmax').value = '';
+            document.getElementById('field-testCFGsteps').value = '';
+            document.getElementById('field-testCFGseeds').value = '1';
+            document.getElementById('field-testCFGseed').value = '';
+            document.getElementById('field-modelOverride').value = '';
+            showNotification('Grid settings cleared');
+        }
+
+        // Populate model override dropdown
+        let modelOptionsLoaded = false;
+        async function loadModelOverrideOptions() {
+            const resp = await fetch('/api/models');
+            const models = await resp.json();
+            const select = document.getElementById('field-modelOverride');
+            if (!select) return;  // Element might not exist yet
+            select.innerHTML = '<option value="">-- select model --</option>';
+            // API returns array of {name, active, natural_language}
+            models.sort((a, b) => a.name.localeCompare(b.name)).forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m.name;
+                opt.textContent = m.name.replace('.ckpt', '');
+                select.appendChild(opt);
+            });
+            modelOptionsLoaded = true;
+        }
+
+        let graphicStylesLoaded = false;
+        async function loadGraphicStyles() {
+            const select = document.getElementById('graphic-style-select');
+            if (!select || graphicStylesLoaded) return;
+            try {
+                const resp = await fetch('/api/variables/graphic_styles');
+                if (!resp.ok) return;
+                const data = await resp.json();
+                if (data.status !== 'success') return;
+                select.innerHTML = '<option value="">-- select style --</option>';
+                const placeholderWrap = document.getElementById('graphic-style-placeholders');
+                if (placeholderWrap) {
+                    placeholderWrap.innerHTML = '';
+                }
+                data.items.forEach(item => {
+                    const opt = document.createElement('option');
+                    opt.value = item;
+                    opt.textContent = item;
+                    select.appendChild(opt);
+                    if (placeholderWrap) {
+                        const span = document.createElement('span');
+                        span.className = 'placeholder';
+                        span.textContent = item;
+                        span.addEventListener('click', () => copyPlaceholder(span));
+                        placeholderWrap.appendChild(span);
+                    }
+                });
+                graphicStylesLoaded = true;
+            } catch (e) {
+                // Leave default option in place on error
+            }
+        }
+
+        function insertGraphicStyle() {
+            const select = document.getElementById('graphic-style-select');
+            const mediumEl = document.getElementById('field-medium');
+            if (!select || !mediumEl || !select.value) return;
+            const value = select.value;
+            if (mediumEl.value.trim()) {
+                mediumEl.value = `${mediumEl.value.trim()}\n${value}`;
+            } else {
+                mediumEl.value = value;
+            }
+            mediumEl.dispatchEvent(new Event('input'));
+            showNotification('Graphic style inserted');
+        }
+
+        // Load stats
+        async function loadStats() {
+            const resp = await fetch('/api/stats');
+            const data = await resp.json();
+            document.getElementById('prompt-stats').textContent =
+                `Prompts: ${data.active_prompts}/${data.total_prompts}`;
+            document.getElementById('model-stats').textContent =
+                `Models: ${data.active_models}/${data.total_models}`;
+        }
+
+        // Update generation summary
+        async function updateGenerationSummary() {
+            const summaryEl = document.getElementById('generation-summary');
+
+            try {
+                // Fetch active prompts and models in parallel
+                const [promptsResp, modelsResp] = await Promise.all([
+                    fetch('/api/active-prompts'),
+                    fetch('/api/models')
+                ]);
+
+                const activePrompts = await promptsResp.json();
+                const allModels = await modelsResp.json();
+                const activeModels = allModels.filter(m => m.active);
+
+                const pCount = activePrompts.length;
+                const mCount = activeModels.length;
+
+                if (pCount === 0 || mCount === 0) {
+                    summaryEl.innerHTML = `
+                        <span class="label">Generation:</span>
+                        <span style="color: #dc3545;">No ${pCount === 0 ? 'prompts' : 'models'} selected</span>
+                    `;
+                    return;
+                }
+
+                // Format model names (truncate long list)
+                const modelNames = activeModels.map(m => m.name.replace('.ckpt', '').replace('.safetensors', ''));
+                const modelDisplay = modelNames.length <= 3
+                    ? modelNames.join(', ')
+                    : `${modelNames.slice(0, 2).join(', ')} +${modelNames.length - 2} more`;
+
+                // Format prompt keys (truncate long list)
+                const promptKeys = activePrompts.map(p => p.key);
+                const promptDisplay = promptKeys.length <= 3
+                    ? promptKeys.join(', ')
+                    : `${promptKeys.slice(0, 2).join(', ')} +${promptKeys.length - 2} more`;
+
+                // Check if CFG Grid Mode is enabled
+                const cfgGridEnabled = document.getElementById('cfg-grid-enabled')?.checked;
+
+                if (cfgGridEnabled) {
+                    const model = document.getElementById('field-modelOverride').value;
+                    const minCfg = document.getElementById('field-testCFGmin').value;
+                    const maxCfg = document.getElementById('field-testCFGmax').value;
+                    const cfgSteps = parseInt(document.getElementById('field-testCFGsteps').value) || 0;
+                    const seeds = parseInt(document.getElementById('field-testCFGseeds').value) || 1;
+                    const totalGridSeeds = pCount * cfgSteps * seeds;
+                    const modelShort = model.replace('.ckpt', '').replace('.safetensors', '');
+
+                    summaryEl.innerHTML = `
+                        <span class="label" style="color: #ffc107;">CFG Grid:</span>
+                        <span class="prompts-list">${pCount} prompts</span>
+                        <span style="color: #888;">×</span>
+                        <span style="color: #ffc107;">${cfgSteps} CFG steps (${minCfg}→${maxCfg})</span>
+                        <span style="color: #888;">×</span>
+                        <span style="color: #17a2b8;">${seeds} seeds</span>
+                        <span style="color: #888;">=</span>
+                        <span class="calc">${totalGridSeeds} seeds</span>
+                        <span style="color: #666; font-size: 0.75rem;">(${modelShort})</span>
+                    `;
+                    return;
+                }
+
+                const totalSeeds = pCount * mCount;
+
+                summaryEl.innerHTML = `
+                    <span class="label">Plan:</span>
+                    <span class="prompts-list">${pCount} prompts</span>
+                    <span style="color: #888;">×</span>
+                    <span class="models-list">${mCount} models</span>
+                    <span style="color: #888;">=</span>
+                    <span class="calc">${totalSeeds} seeds</span>
+                    <span style="color: #666; font-size: 0.75rem;">(${promptDisplay}) × (${modelDisplay})</span>
+                `;
+            } catch (e) {
+                summaryEl.innerHTML = `<span class="label">Plan:</span> <span style="color: #888;">Loading...</span>`;
+            }
+        }
+
+        // Load categories
+        async function loadCategories() {
+            const resp = await fetch('/api/categories');
+            const cats = await resp.json();
+            const select = document.getElementById('category-select');
+            select.innerHTML = '<option value="">-- Category --</option>';
+            cats.forEach(cat => {
+                const opt = document.createElement('option');
+                opt.value = cat;
+                opt.textContent = cat;
+                select.appendChild(opt);
+            });
+        }
+
+        // Load prompts in category
+        async function loadCategoryPrompts(category) {
+            const resp = await fetch(`/api/category/${encodeURIComponent(category)}`);
+            const prompts = await resp.json();
+            const select = document.getElementById('prompt-select');
+            select.innerHTML = '<option value="">-- Prompt --</option>';
+            prompts.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.key;
+                opt.textContent = `${p.active ? '✓ ' : ''}${p.key}`;
+                select.appendChild(opt);
+            });
+            select.disabled = false;
+        }
+
+        // Load active prompts
+        async function loadActivePrompts() {
+            // Use dedicated endpoint for active prompts
+            const resp = await fetch('/api/active-prompts');
+            const activePrompts = await resp.json();
+
+            document.getElementById('active-prompt-count').textContent = `(${activePrompts.length})`;
+
+            const activeSelect = document.getElementById('active-prompt-select');
+            activeSelect.innerHTML = '<option value="">-- Select active prompt to edit --</option>';
+
+            activePrompts.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p.key;
+                opt.textContent = p.key;
+                activeSelect.appendChild(opt);
+            });
+        }
+
+        // Load prompt details
+        async function loadPrompt(key) {
+            currentPromptKey = key;
+
+            // Ensure model dropdown is populated BEFORE setting field values
+            if (!modelOptionsLoaded) await loadModelOverrideOptions();
+
+            const resp = await fetch(`/api/prompt/${encodeURIComponent(key)}`);
+            const data = await resp.json();
+
+            document.getElementById('editor-prompt-key').value = key;
+            document.getElementById('prompt-active-toggle').checked = data.active;
+
+            const fields = ['subject', 'action', 'environment', 'camera', 'medium',
+                           'lighting', 'mood', 'color', 'quality', 'aspect', 'size',
+                           'template', 'negPrompt',
+                           'modelOverride', 'testCFGmin', 'testCFGmax', 'testCFGsteps', 'testCFGseed', 'testCFGseeds'];
+
+            originalValues = {};
+            modifiedFields.clear();
+
+            fields.forEach(field => {
+                const el = document.getElementById(`field-${field}`);
+                if (el) {
+                    el.value = data[field] || '';
+                    originalValues[field] = el.value;
+                    if (el.parentElement) el.parentElement.classList.remove('modified');
+                }
+            });
+
+            document.getElementById('prompt-editor').classList.remove('hidden');
+        }
+
+        // Track field modifications
+        document.querySelectorAll('[data-field]').forEach(el => {
+            el.addEventListener('input', () => {
+                const field = el.dataset.field;
+                if (el.value !== originalValues[field]) {
+                    modifiedFields.add(field);
+                    el.parentElement.classList.add('modified');
+                } else {
+                    modifiedFields.delete(field);
+                    el.parentElement.classList.remove('modified');
+                }
+            });
+        });
+
+        // Set random placeholder for a field
+        function setRandomPlaceholder(field) {
+            const el = document.getElementById(`field-${field}`);
+            if (el) {
+                el.value = `{${field}}`;
+                // Trigger input event to mark as modified
+                el.dispatchEvent(new Event('input'));
+                showNotification(`Set {${field}} placeholder`);
+            }
+        }
+
+        // CFG Grid Mode checkbox handler
+        function setupCfgGridCheckbox() {
+            const checkbox = document.getElementById('cfg-grid-enabled');
+            const status = document.getElementById('cfg-grid-status');
+
+            if (checkbox && status) {
+                checkbox.addEventListener('change', () => {
+                    if (checkbox.checked) {
+                        const model = document.getElementById('field-modelOverride').value;
+                        const minCfg = document.getElementById('field-testCFGmin').value;
+                        const maxCfg = document.getElementById('field-testCFGmax').value;
+                        const steps = document.getElementById('field-testCFGsteps').value;
+                        const seeds = document.getElementById('field-testCFGseeds').value || '1';
+
+                        if (!model) {
+                            showNotification('Model Override required for CFG Grid Mode', true);
+                            checkbox.checked = false;
+                            return;
+                        }
+                        if (!minCfg || !maxCfg || !steps) {
+                            showNotification('Min/Max CFG and Steps required', true);
+                            checkbox.checked = false;
+                            return;
+                        }
+
+                        status.textContent = '(ENABLED)';
+                        status.style.color = '#28a745';
+                        showNotification('CFG Grid Mode enabled - will override normal generation');
+                    } else {
+                        status.textContent = '(disabled)';
+                        status.style.color = '#888';
+                    }
+                    updateGenerationSummary();
+                });
+            }
+        }
+
+        // MUTEX: Camera and Medium are mutually exclusive
+        // If one gets content, clear the other
+        function setupCameraMediumMutex() {
+            const cameraEl = document.getElementById('field-camera');
+            const mediumEl = document.getElementById('field-medium');
+
+            if (cameraEl && mediumEl) {
+                cameraEl.addEventListener('input', () => {
+                    if (cameraEl.value.trim()) {
+                        if (mediumEl.value.trim()) {
+                            mediumEl.value = '';
+                            mediumEl.dispatchEvent(new Event('input'));
+                            showNotification('Medium cleared (MUTEX with Camera)');
+                        }
+                    }
+                });
+
+                mediumEl.addEventListener('input', () => {
+                    if (mediumEl.value.trim()) {
+                        if (cameraEl.value.trim()) {
+                            cameraEl.value = '';
+                            cameraEl.dispatchEvent(new Event('input'));
+                            showNotification('Camera cleared (MUTEX with Medium)');
+                        }
+                    }
+                });
+            }
+        }
+
+        // Save single field
+        async function saveField(field) {
+            if (!currentPromptKey) return;
+
+            const el = document.getElementById(`field-${field}`);
+            const value = el.value;
+
+            const resp = await fetch(`/api/prompt/${encodeURIComponent(currentPromptKey)}/field`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({field, value})
+            });
+
+            if (resp.ok) {
+                originalValues[field] = value;
+                modifiedFields.delete(field);
+                el.parentElement.classList.remove('modified');
+                showNotification(`Saved ${field}`);
+            } else {
+                showNotification('Save failed', true);
+            }
+        }
+
+        // Save all fields
+        async function saveAllFields() {
+            if (!currentPromptKey) return;
+
+            const data = {
+                active: document.getElementById('prompt-active-toggle').checked
+            };
+
+            const fields = ['subject', 'action', 'environment', 'camera', 'medium',
+                           'lighting', 'mood', 'color', 'quality', 'aspect', 'size',
+                           'template', 'negPrompt',
+                           'modelOverride', 'testCFGmin', 'testCFGmax', 'testCFGsteps', 'testCFGseed', 'testCFGseeds'];
+
+            fields.forEach(field => {
+                const el = document.getElementById(`field-${field}`);
+                if (el) data[field] = el.value;
+            });
+
+            const resp = await fetch(`/api/prompt/${encodeURIComponent(currentPromptKey)}/save-all`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            });
+
+            if (resp.ok) {
+                fields.forEach(field => {
+                    const el = document.getElementById(`field-${field}`);
+                    if (el) {
+                        originalValues[field] = el.value;
+                        el.parentElement.classList.remove('modified');
+                    }
+                });
+                modifiedFields.clear();
+                showNotification('All changes saved');
+                loadStats();
+                loadActivePrompts();
+                updateGenerationSummary();
+            } else {
+                showNotification('Save failed', true);
+            }
+        }
+
+        // Toggle prompt active
+        document.getElementById('prompt-active-toggle').addEventListener('change', async (e) => {
+            if (!currentPromptKey) return;
+
+            await fetch(`/api/prompt/${encodeURIComponent(currentPromptKey)}/field`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({field: 'active', value: e.target.checked})
+            });
+
+            loadStats();
+            loadActivePrompts();
+            updateGenerationSummary();
+            showNotification(e.target.checked ? 'Prompt activated' : 'Prompt deactivated');
+        });
+
+        // Load models
+        async function loadModels() {
+            const resp = await fetch('/api/models');
+            const models = await resp.json();
+
+            const select = document.getElementById('model-select');
+            select.innerHTML = '<option value="">-- Select to toggle --</option>';
+
+            const list = document.getElementById('models-list');
+            list.innerHTML = '';
+
+            models.forEach(m => {
+                // Add to select
+                const opt = document.createElement('option');
+                opt.value = m.name;
+                opt.textContent = `${m.active ? '✓ ' : ''}${m.name}`;
+                select.appendChild(opt);
+
+                // Add to list
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <span class="name">
+                        ${m.name}
+                        ${m.natural_language ? '<span class="badge nl">NL</span>' : ''}
+                    </span>
+                    <span class="badge ${m.active ? 'active' : 'inactive'}">${m.active ? 'ON' : 'OFF'}</span>
+                `;
+                item.style.cursor = 'pointer';
+                item.addEventListener('click', () => toggleModel(m.name));
+                list.appendChild(item);
+            });
+        }
+
+        // Toggle model
+        async function toggleModel(name) {
+            const resp = await fetch(`/api/model/${encodeURIComponent(name)}/toggle`, {
+                method: 'POST'
+            });
+            if (resp.ok) {
+                const data = await resp.json();
+                showNotification(`${name} ${data.active ? 'activated' : 'deactivated'}`);
+                loadStats();
+                loadModels();
+                updateGenerationSummary();
+            }
+        }
+
+        // Event listeners
+        document.getElementById('category-select').addEventListener('change', (e) => {
+            if (e.target.value) {
+                loadCategoryPrompts(e.target.value);
+            } else {
+                document.getElementById('prompt-select').disabled = true;
+            }
+        });
+
+        document.getElementById('prompt-select').addEventListener('change', (e) => {
+            if (e.target.value) {
+                loadPrompt(e.target.value);
+                // Don't reset - keep selection visible in category view
+            }
+        });
+
+        document.getElementById('active-prompt-select').addEventListener('change', (e) => {
+            if (e.target.value) {
+                loadPrompt(e.target.value);
+                // Reset dropdown so same item can be re-selected
+                e.target.value = '';
+            }
+        });
+
+        document.getElementById('model-select').addEventListener('change', (e) => {
+            if (e.target.value) {
+                toggleModel(e.target.value);
+                e.target.value = '';
+            }
+        });
+
+        document.getElementById('save-all-btn').addEventListener('click', saveAllFields);
+
+        document.getElementById('reload-prompt-btn').addEventListener('click', () => {
+            if (currentPromptKey) loadPrompt(currentPromptKey);
+        });
+
+        document.getElementById('all-prompts-on').addEventListener('click', async () => {
+            await fetch('/api/prompts/set-all', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({active: true})
+            });
+            showNotification('All prompts activated');
+            loadStats();
+            loadActivePrompts();
+            updateGenerationSummary();
+        });
+
+        document.getElementById('all-prompts-off').addEventListener('click', async () => {
+            await fetch('/api/prompts/set-all', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({active: false})
+            });
+            showNotification('All prompts deactivated');
+            loadStats();
+            loadActivePrompts();
+            updateGenerationSummary();
+        });
+
+        document.getElementById('all-models-on').addEventListener('click', async () => {
+            await fetch('/api/models/set-all', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({active: true})
+            });
+            showNotification('All models activated');
+            loadStats();
+            loadModels();
+            updateGenerationSummary();
+        });
+
+        document.getElementById('all-models-off').addEventListener('click', async () => {
+            await fetch('/api/models/set-all', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({active: false})
+            });
+            showNotification('All models deactivated');
+            loadStats();
+            loadModels();
+            updateGenerationSummary();
+        });
+
+        // Placeholder modal
+        function showPlaceholderModal() {
+            document.getElementById('placeholder-modal').classList.remove('hidden');
+        }
+
+        function closePlaceholderModal() {
+            document.getElementById('placeholder-modal').classList.add('hidden');
+        }
+
+        function copyPlaceholder(el) {
+            const text = el.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                el.classList.add('copied');
+                showNotification(`Copied: ${text}`);
+                setTimeout(() => el.classList.remove('copied'), 1000);
+            });
+        }
+
+        document.getElementById('show-placeholders-btn').addEventListener('click', showPlaceholderModal);
+
+        // Close modal on background click
+        document.getElementById('placeholder-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'placeholder-modal') {
+                closePlaceholderModal();
+            }
+        });
+
+        // Close modal on Escape key
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closePlaceholderModal();
+            }
+        });
+
+        // Generate seeds
+        document.getElementById('generate-seeds-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('generate-seeds-btn');
+            btn.disabled = true;
+            btn.classList.add('running');
+            btn.textContent = 'Generating...';
+
+            try {
+                // Check if CFG Grid Mode is enabled
+                const cfgGridEnabled = document.getElementById('cfg-grid-enabled')?.checked;
+
+                if (cfgGridEnabled) {
+                    // Apply CFG settings to active prompts first
+                    const cfgSettings = {
+                        model: document.getElementById('field-modelOverride').value,
+                        min: document.getElementById('field-testCFGmin').value,
+                        max: document.getElementById('field-testCFGmax').value,
+                        steps: document.getElementById('field-testCFGsteps').value,
+                        seeds: document.getElementById('field-testCFGseeds').value
+                    };
+
+                    if (!cfgSettings.model || !cfgSettings.min || !cfgSettings.max || !cfgSettings.steps) {
+                        showNotification('CFG Grid Mode requires model, min, max, and steps', true);
+                        return;
+                    }
+
+                    showNotification('Applying CFG Grid settings...');
+                    const applyResp = await fetch('/api/apply-cfg-grid', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(cfgSettings)
+                    });
+                    const applyData = await applyResp.json();
+                    if (!applyData.success) {
+                        showNotification(applyData.error || 'Failed to apply CFG settings', true);
+                        return;
+                    }
+                    showNotification(`CFG Grid applied to ${applyData.count} prompts`);
+                }
+
+                showNotification('Starting seed generation...');
+                const resp = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showNotification(data.message);
+
+                    // Clear CFG settings after successful generation if grid mode was used
+                    if (cfgGridEnabled) {
+                        await fetch('/api/clear-cfg-grid', { method: 'POST' });
+                        showNotification('CFG Grid settings cleared');
+                    }
+                } else {
+                    showNotification(data.message || 'Generation failed', true);
+                    console.error(data.error);
+                }
+            } catch (e) {
+                showNotification('Generation request failed', true);
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('running');
+                btn.textContent = 'Generate Seeds';
+            }
+        });
+
+        // Generate prompt file
+        document.getElementById('generate-prompt-file-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('generate-prompt-file-btn');
+            btn.disabled = true;
+            btn.classList.add('running');
+            btn.textContent = 'Writing...';
+
+            try {
+                const cfgGridEnabled = document.getElementById('cfg-grid-enabled')?.checked;
+
+                if (cfgGridEnabled) {
+                    const cfgSettings = {
+                        model: document.getElementById('field-modelOverride').value,
+                        min: document.getElementById('field-testCFGmin').value,
+                        max: document.getElementById('field-testCFGmax').value,
+                        steps: document.getElementById('field-testCFGsteps').value,
+                        seeds: document.getElementById('field-testCFGseeds').value
+                    };
+
+                    if (!cfgSettings.model || !cfgSettings.min || !cfgSettings.max || !cfgSettings.steps) {
+                        showNotification('CFG Grid Mode requires model, min, max, and steps', true);
+                        return;
+                    }
+
+                    showNotification('Applying CFG Grid settings...');
+                    const applyResp = await fetch('/api/apply-cfg-grid', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify(cfgSettings)
+                    });
+                    const applyData = await applyResp.json();
+                    if (!applyData.success) {
+                        showNotification(applyData.error || 'Failed to apply CFG settings', true);
+                        return;
+                    }
+                    showNotification(`CFG Grid applied to ${applyData.count} prompts`);
+                }
+
+                showNotification('Writing prompt file...');
+                const resp = await fetch('/api/generate-prompt-file', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showNotification(data.message);
+
+                    if (cfgGridEnabled) {
+                        await fetch('/api/clear-cfg-grid', { method: 'POST' });
+                        showNotification('CFG Grid settings cleared');
+                    }
+                } else {
+                    showNotification(data.message || 'Prompt file export failed', true);
+                    console.error(data.error);
+                }
+            } catch (e) {
+                showNotification('Prompt file request failed', true);
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('running');
+                btn.textContent = 'Write Prompt File';
+            }
+        });
+
+        document.getElementById('generate-prompt-file-all-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('generate-prompt-file-all-btn');
+            btn.disabled = true;
+            btn.classList.add('running');
+            btn.textContent = 'Writing All...';
+
+            try {
+                showNotification('Writing prompt file from all prompts...');
+                const resp = await fetch('/api/generate-prompt-file-all', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showNotification(data.message);
+                } else {
+                    showNotification(data.message || 'All-prompts prompt file export failed', true);
+                    console.error(data.error);
+                }
+            } catch (e) {
+                showNotification('All-prompts prompt file request failed', true);
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('running');
+                btn.textContent = 'Write Prompt File (All Prompts)';
+            }
+        });
+
+        document.getElementById('generate-prompt-file-all-single-model-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('generate-prompt-file-all-single-model-btn');
+            btn.disabled = true;
+            btn.classList.add('running');
+            btn.textContent = 'Writing Lean...';
+
+            try {
+                showNotification('Writing prompt file from all prompts with one model pass...');
+                const resp = await fetch('/api/generate-prompt-file-all-single-model', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'}
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showNotification(data.message);
+                } else {
+                    showNotification(data.message || 'Lean all-prompts export failed', true);
+                    console.error(data.error);
+                }
+            } catch (e) {
+                showNotification('Lean all-prompts prompt file request failed', true);
+                console.error(e);
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('running');
+                btn.textContent = 'Write Prompt File (All Prompts, 1 Model Each)';
+            }
+        });
+
+        // Duplicate prompt
+        async function duplicatePrompt() {
+            if (!currentPromptKey) return;
+
+            const newName = prompt('Enter name for the duplicate prompt:', currentPromptKey + '_copy');
+            if (!newName || !newName.trim()) return;
+
+            try {
+                const resp = await fetch(`/api/prompt/${encodeURIComponent(currentPromptKey)}/duplicate`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({newKey: newName.trim()})
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showNotification(`Duplicated to: ${data.newKey}`);
+                    // Reload categories and load the new prompt
+                    invalidate_cache_local();
+                    await loadCategories();
+                    await loadActivePrompts();
+                    loadStats();
+
+                    // Select the category and load the new prompt
+                    if (data.category) {
+                        document.getElementById('category-select').value = data.category;
+                        await loadCategoryPrompts(data.category);
+                    }
+                    loadPrompt(data.newKey);
+                } else {
+                    showNotification(data.error || 'Duplication failed', true);
+                }
+            } catch (e) {
+                showNotification('Duplication request failed', true);
+                console.error(e);
+            }
+        }
+
+        // Delete prompt
+        async function deletePrompt() {
+            if (!currentPromptKey) return;
+
+            if (!confirm(`Delete prompt "${currentPromptKey}"?\n\nThis cannot be undone.`)) return;
+
+            try {
+                const resp = await fetch(`/api/prompt/${encodeURIComponent(currentPromptKey)}`, {
+                    method: 'DELETE'
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showNotification(`Deleted: ${currentPromptKey}`);
+                    // Reload everything
+                    invalidate_cache_local();
+                    await loadCategories();
+                    await loadActivePrompts();
+                    loadStats();
+                    updateGenerationSummary();
+
+                    // Load next prompt if available
+                    if (data.nextPrompt) {
+                        if (data.category) {
+                            document.getElementById('category-select').value = data.category;
+                            await loadCategoryPrompts(data.category);
+                        }
+                        loadPrompt(data.nextPrompt);
+                    } else {
+                        // No prompts left, hide editor
+                        document.getElementById('prompt-editor').classList.add('hidden');
+                        currentPromptKey = null;
+                    }
+                } else {
+                    showNotification(data.error || 'Deletion failed', true);
+                }
+            } catch (e) {
+                showNotification('Deletion request failed', true);
+                console.error(e);
+            }
+        }
+
+        // Rename prompt
+        async function renamePrompt() {
+            if (!currentPromptKey) return;
+
+            const newName = document.getElementById('editor-prompt-key').value.trim();
+            if (!newName || newName === currentPromptKey) return;
+
+            try {
+                const resp = await fetch(`/api/prompt/${encodeURIComponent(currentPromptKey)}/rename`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({newKey: newName})
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showNotification(`Renamed to: ${data.newKey}`);
+                    currentPromptKey = data.newKey;
+                    // Reload categories to reflect new name
+                    invalidate_cache_local();
+                    await loadCategories();
+                    await loadActivePrompts();
+
+                    // Re-select in category dropdown
+                    const catSelect = document.getElementById('category-select');
+                    if (catSelect.value) {
+                        await loadCategoryPrompts(catSelect.value);
+                    }
+                } else {
+                    showNotification(data.error || 'Rename failed', true);
+                    // Reset to original name
+                    document.getElementById('editor-prompt-key').value = currentPromptKey;
+                }
+            } catch (e) {
+                showNotification('Rename request failed', true);
+                document.getElementById('editor-prompt-key').value = currentPromptKey;
+                console.error(e);
+            }
+        }
+
+        // Helper to invalidate local UI state
+        function invalidate_cache_local() {
+            // Force reload from server by clearing any local cached data
+        }
+
+        // Enable/disable buttons based on prompt selection
+        function updatePromptButtons() {
+            const hasPrompt = !!currentPromptKey;
+            document.getElementById('btn-duplicate').disabled = !hasPrompt;
+            document.getElementById('btn-delete').disabled = !hasPrompt;
+        }
+
+        // Event listeners for prompt management buttons
+        document.getElementById('btn-duplicate').addEventListener('click', duplicatePrompt);
+        document.getElementById('btn-delete').addEventListener('click', deletePrompt);
+        document.getElementById('btn-rename').addEventListener('click', renamePrompt);
+
+        // Update buttons when prompt changes
+        const origLoadPrompt = loadPrompt;
+        loadPrompt = async function(key) {
+            await origLoadPrompt(key);
+            updatePromptButtons();
+        };
+
+        // Init
+        loadStats();
+        setupCameraMediumMutex();
+        setupCfgGridCheckbox();
+        loadCategories();
+        loadActivePrompts();
+        loadModels();
+        loadModelOverrideOptions();
+        loadGraphicStyles();
+        updateGenerationSummary();
+        updatePromptButtons();
+    </script>
+</body>
+</html>
